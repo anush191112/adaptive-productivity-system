@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlacementOS — 8-Week Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ============================================================
+   RESET & CSS CUSTOM PROPERTIES
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --font-sans:'Outfit',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+
+  /* Dark theme (default) */
+  --bg-base:#08080F;
+  --bg-card:#0F0F1A;
+  --bg-elevated:#161625;
+  --bg-hover:#1C1C2E;
+  --border:#1E1E35;
+  --border-hi:#2A2A4A;
+  --text-1:#E8E8F8;
+  --text-2:#8080A0;
+  --text-3:#404060;
+  --accent:#6366F1;
+  --accent-dim:rgba(99,102,241,.12);
+  --accent-glow:rgba(99,102,241,.25);
+  --success:#10B981;
+  --warn:#F59E0B;
+  --danger:#EF4444;
+  --info:#38BDF8;
+  --sh-card:0 1px 3px rgba(0,0,0,.4),0 0 0 .5px var(--border);
+  --r-sm:6px;--r-md:10px;--r-lg:14px;--r-xl:20px;
+}
+[data-theme="light"]{
+  --bg-base:#F2F2FA;
+  --bg-card:#FFFFFF;
+  --bg-elevated:#EAEAF8;
+  --bg-hover:#E4E4F4;
+  --border:#E0E0EE;
+  --border-hi:#C8C8E0;
+  --text-1:#1A1A2E;
+  --text-2:#5A5875;
+  --text-3:#9090B0;
+  --accent-dim:rgba(99,102,241,.08);
+  --sh-card:0 1px 3px rgba(0,0,0,.08),0 0 0 .5px var(--border);
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:var(--font-sans);
+  background:var(--bg-base);
+  color:var(--text-1);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  line-height:1.5;
+  transition:background .25s,color .25s;
+}
+button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit}
+input{font-family:inherit}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:3px}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.app{max-width:1080px;margin:0 auto;padding:0 1.25rem 4rem}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.header{
+  position:sticky;top:0;z-index:100;
+  background:var(--bg-base);
+  border-bottom:.5px solid var(--border);
+  padding:.7rem 1.25rem;
+  margin:0 -1.25rem 1.5rem;
+  display:flex;align-items:center;gap:1rem;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+.header-left{flex:1;min-width:0}
+.eyebrow{font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px}
+.h-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.h-pill{
+  font-family:var(--font-mono);font-size:9px;font-weight:500;
+  color:var(--accent);background:var(--accent-dim);
+  padding:2px 8px;border-radius:20px;
+  border:.5px solid rgba(99,102,241,.3);
+}
+.header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.streak-badge{
+  display:flex;align-items:center;gap:5px;
+  background:var(--bg-elevated);border:.5px solid var(--border);
+  border-radius:20px;padding:4px 10px;
+  font-family:var(--font-mono);font-size:11px;
+}
+.icon-btn{
+  width:31px;height:31px;border-radius:var(--r-sm);
+  background:var(--bg-elevated);border:.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;transition:border-color .15s;
+}
+.icon-btn:hover{border-color:var(--border-hi)}
+
+/* ============================================================
+   OVERALL PROGRESS BAR
+   ============================================================ */
+.main-prog{margin-bottom:1.25rem}
+.prog-meta{display:flex;justify-content:space-between;margin-bottom:5px}
+.prog-label{font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:.4px}
+.prog-pct{font-family:var(--font-mono);font-size:9px;color:var(--accent)}
+.prog-track{height:3px;background:var(--bg-elevated);border-radius:2px;overflow:hidden}
+.prog-fill{
+  height:100%;border-radius:2px;
+  background:linear-gradient(90deg,var(--accent),#A78BFA);
+  transition:width .7s cubic-bezier(.4,0,.2,1);
+}
+
+/* ============================================================
+   START DATE ROW
+   ============================================================ */
+.start-row{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--bg-card);border:.5px solid var(--border);
+  border-radius:var(--r-md);padding:10px 14px;margin-bottom:1.25rem;
+}
+.start-row-label{font-family:var(--font-mono);font-size:10px;color:var(--text-2);flex:1;min-width:160px}
+input[type="date"]{
+  font-family:var(--font-mono);font-size:11px;
+  background:var(--bg-elevated);border:.5px solid var(--border-hi);
+  color:var(--text-1);padding:5px 9px;border-radius:var(--r-sm);
+  cursor:pointer;transition:border-color .15s;
+  color-scheme:dark;
+}
+[data-theme="light"] input[type="date"]{color-scheme:light}
+input[type="date"]:focus{outline:none;border-color:var(--accent)}
+.btn-primary{
+  background:var(--accent);color:#fff;
+  font-family:var(--font-mono);font-size:10px;font-weight:600;
+  padding:6px 14px;border-radius:var(--r-sm);
+  transition:opacity .15s;
+}
+.btn-primary:hover{opacity:.85}
+.btn-ghost{
+  background:transparent;color:var(--text-2);
+  font-family:var(--font-mono);font-size:10px;
+  padding:6px 12px;border-radius:var(--r-sm);
+  border:.5px solid var(--border-hi);
+  transition:all .15s;
+}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ============================================================
+   NAV TABS
+   ============================================================ */
+.nav-tabs{
+  display:flex;gap:4px;margin-bottom:1.5rem;
+  background:var(--bg-card);border:.5px solid var(--border);
+  border-radius:var(--r-md);padding:4px;
+}
+.nav-tab{
+  flex:1;padding:7px 10px;border-radius:var(--r-sm);
+  font-size:12px;font-weight:500;color:var(--text-2);
+  transition:all .15s;text-align:center;white-space:nowrap;
+}
+.nav-tab:hover{color:var(--text-1);background:var(--bg-elevated)}
+.nav-tab.active{
+  background:var(--bg-elevated);color:var(--text-1);
+  border:.5px solid var(--border-hi);
+}
+
+/* ============================================================
+   VIEWS
+   ============================================================ */
+.view{display:none}
+.view.active{display:block;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ============================================================
+   LEGEND
+   ============================================================ */
+.legend-strip{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:1.25rem}
+.leg-tag{font-family:var(--font-mono);font-size:9px;font-weight:600;letter-spacing:.4px;padding:3px 8px;border-radius:20px}
+
+/* ============================================================
+   WEEK GRID
+   ============================================================ */
+.week-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:8px;margin-bottom:1.25rem;
+}
+.wcard{
+  background:var(--bg-card);border:.5px solid var(--border);
+  border-radius:var(--r-lg);padding:1rem 1.1rem;
+  cursor:pointer;transition:border-color .15s,background .15s;
+}
+.wcard:hover{border-color:var(--border-hi);background:var(--bg-elevated)}
+.wcard.active{border-color:var(--accent);background:var(--accent-dim)}
+.wcard-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+.wnum{font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:.5px}
+.wpct{font-family:var(--font-mono);font-size:10px;color:var(--accent);font-weight:600}
+.wtheme{font-size:12.5px;font-weight:600;line-height:1.3;margin-bottom:3px}
+.wtl{font-size:10.5px;color:var(--text-2);font-style:italic;line-height:1.3;margin-bottom:7px}
+.wprog{height:2px;background:var(--bg-elevated);border-radius:1px;overflow:hidden;margin-bottom:7px}
+.wprog-fill{height:100%;border-radius:1px;background:var(--accent);transition:width .4s}
+.wtags{display:flex;flex-wrap:wrap;gap:3px}
+.wtag{font-size:9px;padding:1.5px 6px;border-radius:20px;background:var(--bg-elevated);color:var(--text-3);border:.5px solid var(--border)}
+
+/* ============================================================
+   DAY DETAIL PANEL
+   ============================================================ */
+.ddetail{
+  background:var(--bg-card);border:.5px solid var(--border);
+  border-radius:var(--r-lg);padding:1.25rem;margin-bottom:1.25rem;
+}
+.ddetail-header{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  padding-bottom:.9rem;border-bottom:.5px solid var(--border);margin-bottom:1rem;
+}
+.dwlabel{font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:.5px;margin-bottom:3px}
+.dtitle{font-size:16px;font-weight:700}
+/* Completion ring */
+.ring-wrap{display:flex;align-items:center;gap:8px}
+.ring-box{position:relative;width:46px;height:46px;flex-shrink:0}
+.ring-box svg{transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--bg-elevated);stroke-width:3.5}
+.ring-arc{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linecap:round;transition:stroke-dashoffset .5s}
+.ring-num{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:10px;font-weight:600;
+}
+.ring-meta{}
+.ring-done{font-family:var(--font-mono);font-size:12px;font-weight:700}
+.ring-total{font-family:var(--font-mono);font-size:9px;color:var(--text-3)}
+/* Day tabs */
+.dtabs{display:flex;gap:5px;margin-bottom:1rem;flex-wrap:wrap}
+.dtab{
+  font-family:var(--font-mono);font-size:10px;
+  padding:5px 9px;border-radius:var(--r-sm);
+  border:.5px solid var(--border);background:var(--bg-base);
+  color:var(--text-2);transition:all .1s;
+}
+.dtab:hover{border-color:var(--border-hi);color:var(--text-1)}
+.dtab.active{background:var(--accent-dim);border-color:var(--accent);color:var(--text-1);font-weight:600}
+.dtab.done{color:var(--success);border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.06)}
+.dtab.today-tab::after{content:'●';margin-left:4px;font-size:7px;color:var(--accent)}
+/* Section label */
+.sec-label{
+  font-family:var(--font-mono);font-size:9px;color:var(--text-3);
+  letter-spacing:.5px;text-transform:uppercase;
+  margin-bottom:8px;display:flex;align-items:center;gap:7px;
+}
+.sec-label::after{content:'';flex:1;height:.5px;background:var(--border)}
+.sec-label.carry{color:var(--warn) !important}
+/* Tasks */
+.task-list{display:flex;flex-direction:column;gap:6px;margin-bottom:1rem}
+.titem{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:9px 12px;border-radius:var(--r-md);
+  border:.5px solid var(--border);background:var(--bg-base);
+  transition:border-color .12s,background .12s;
+  animation:fadeIn .15s ease both;
+}
+.titem:hover{border-color:var(--border-hi);background:var(--bg-elevated)}
+.titem.done{opacity:.5}
+.titem.carryover{border-left:2px solid var(--warn)}
+.tcheck{
+  width:16px;height:16px;border-radius:4px;flex-shrink:0;margin-top:2px;
+  border:1.5px solid var(--border-hi);background:transparent;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all .12s;
+}
+.tcheck:hover{border-color:var(--accent)}
+.tcheck.on{background:var(--accent);border-color:var(--accent)}
+.tcheck.on::after{content:'✓';color:#fff;font-size:9px;line-height:1}
+.tbody{flex:1;min-width:0}
+.tcat{
+  display:inline-block;font-family:var(--font-mono);
+  font-size:8.5px;font-weight:600;letter-spacing:.3px;
+  padding:2px 6px;border-radius:20px;margin-bottom:3px;
+}
+.ttxt{font-size:12.5px;line-height:1.5}
+.titem.done .ttxt{text-decoration:line-through;color:var(--text-3)}
+.carry-from{font-family:var(--font-mono);font-size:9px;color:var(--warn);margin-top:3px}
+/* GitHub block */
+.gh-block{
+  margin-top:.75rem;padding:9px 12px;border-radius:var(--r-md);
+  background:var(--bg-elevated);border-left:2px solid var(--border-hi);
+  display:flex;gap:8px;align-items:flex-start;
+}
+.gh-icon{font-size:13px;flex-shrink:0;margin-top:1px}
+.gh-lbl{font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:.4px;margin-bottom:2px}
+.gh-txt{font-size:12px;color:var(--text-2);line-height:1.4}
+
+/* ============================================================
+   NON-NEGOTIABLES
+   ============================================================ */
+.nn-box{
+  background:var(--bg-card);border:.5px solid var(--border);
+  border-radius:var(--r-lg);padding:1rem 1.2rem;margin-top:1rem;
+}
+.nn-title{font-family:var(--font-mono);font-size:9px;font-weight:600;color:var(--text-2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px}
+.nn-list{display:flex;flex-direction:column;gap:6px}
+.nn-item{font-size:12px;color:var(--text-2);display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.nn-dot{width:4px;height:4px;border-radius:50%;background:var(--text-3);flex-shrink:0;margin-top:7px}
+
+/* ============================================================
+   ANALYTICS — STATS GRID
+   ============================================================ */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin-bottom:1.25rem}
+.scard{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--r-lg);padding:1rem 1.1rem}
+.slabel{font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
+.svalue{font-size:28px;font-weight:700;line-height:1;margin-bottom:3px}
+.ssub{font-family:var(--font-mono);font-size:10px;color:var(--text-2)}
+
+/* Charts */
+.charts-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.25rem}
+.ccrd{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--r-lg);padding:1.1rem}
+.ctitle{font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:.9rem}
+.cbox{position:relative;height:190px}
+
+/* Heatmap */
+.heatmap-crd{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--r-lg);padding:1.1rem;margin-bottom:1.25rem}
+.hm-legend{display:flex;align-items:center;gap:6px;margin:6px 0 10px}
+.hm-scale{display:flex;gap:2px}
+.hm-sq{width:13px;height:13px;border-radius:2px}
+.hm-lbl{font-family:var(--font-mono);font-size:9px;color:var(--text-3)}
+.hm-grid{display:grid;grid-template-columns:auto repeat(7,1fr);gap:3px;margin-top:.5rem}
+.hm-wlbl{
+  font-family:var(--font-mono);font-size:8px;color:var(--text-3);
+  display:flex;align-items:center;justify-content:flex-end;padding-right:5px;
+}
+.hm-dlbl{font-family:var(--font-mono);font-size:8px;color:var(--text-3);text-align:center;padding-bottom:2px}
+.hm-cell{
+  aspect-ratio:1;border-radius:3px;cursor:pointer;
+  transition:transform .12s;position:relative;
+}
+.hm-cell:hover{transform:scale(1.2);z-index:5}
+
+/* Category breakdown */
+.cat-bk-crd{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--r-lg);padding:1.1rem;margin-bottom:1.25rem}
+.cat-rows{display:flex;flex-direction:column;gap:8px;margin-top:.75rem}
+.cat-row{display:flex;align-items:center;gap:9px}
+.cat-row-lbl{font-family:var(--font-mono);font-size:9px;color:var(--text-2);width:68px;flex-shrink:0}
+.cat-row-bar{flex:1;height:5px;border-radius:3px;background:var(--bg-elevated);overflow:hidden}
+.cat-row-fill{height:100%;border-radius:3px;transition:width .5s}
+.cat-row-pct{font-family:var(--font-mono);font-size:9px;color:var(--text-3);width:32px;text-align:right;flex-shrink:0}
+
+/* ============================================================
+   WEEKLY REVIEW
+   ============================================================ */
+.week-selector{display:flex;gap:6px;margin-bottom:1.25rem;flex-wrap:wrap}
+.wsel-btn{
+  font-family:var(--font-mono);font-size:10px;
+  padding:6px 12px;border-radius:var(--r-sm);
+  border:.5px solid var(--border);background:var(--bg-card);
+  color:var(--text-2);transition:all .15s;
+}
+.wsel-btn:hover{border-color:var(--border-hi);color:var(--text-1)}
+.wsel-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--text-1)}
+
+.wr-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin-bottom:1.25rem}
+
+.wr-days-list{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--r-lg);padding:1.1rem;margin-top:1.25rem}
+.wdr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:.5px solid var(--border)}
+.wdr:last-child{border-bottom:none}
+.wdr-name{font-family:var(--font-mono);font-size:10px;color:var(--text-2);width:55px}
+.wdr-bar{flex:1;height:4px;border-radius:2px;background:var(--bg-elevated);overflow:hidden}
+.wdr-fill{height:100%;border-radius:2px;transition:width .4s}
+.wdr-pct{font-family:var(--font-mono);font-size:10px;color:var(--text-3);width:34px;text-align:right}
+.wdr-ico{font-size:13px;width:20px;text-align:center}
+
+/* ============================================================
+   INSIGHTS VIEW
+   ============================================================ */
+.pred-list{display:flex;flex-direction:column;gap:8px;margin-bottom:1.25rem}
+.pred-item{
+  display:flex;gap:12px;align-items:flex-start;
+  padding:12px 14px;border-radius:var(--r-md);border:.5px solid var(--border);
+}
+.pred-item.success{border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.05)}
+.pred-item.warning{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.05)}
+.pred-item.danger {border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.05)}
+.pred-item.info   {border-color:rgba(56,189,248,.3);background:rgba(56,189,248,.05)}
+.pred-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.pred-body{}
+.pred-title{font-size:13px;font-weight:600;margin-bottom:3px}
+.pred-sub{font-size:12px;color:var(--text-2);line-height:1.4}
+
+.ins-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.25rem}
+.ins-crd{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--r-lg);padding:1.1rem}
+.ins-lbl{font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+.ins-val{font-size:28px;font-weight:700;line-height:1;margin-bottom:4px}
+.ins-sub{font-size:12px;color:var(--text-2);line-height:1.4}
+
+.backlog-crd{
+  background:var(--bg-card);border:.5px solid rgba(239,68,68,.3);
+  border-radius:var(--r-lg);padding:1.1rem;margin-bottom:1.25rem;
+}
+.backlog-title{font-family:var(--font-mono);font-size:9px;color:var(--danger);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+.backlog-num{font-size:36px;font-weight:700;color:var(--danger);line-height:1;margin-bottom:4px}
+.backlog-sub{font-size:12px;color:var(--text-2)}
+
+/* Score ring */
+.score-ring-wrap{display:flex;align-items:center;justify-content:center;padding:.5rem 0}
+.score-ring-box{position:relative;width:90px;height:90px}
+.score-ring-box svg{transform:rotate(-90deg)}
+.score-ring-bg{fill:none;stroke:var(--bg-elevated);stroke-width:6}
+.score-ring-arc{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .7s}
+.score-ring-num{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  font-family:var(--font-mono);
+}
+.score-num{font-size:22px;font-weight:700;line-height:1}
+.score-unit{font-size:9px;color:var(--text-3)}
+
+/* Burnout bars */
+.burnout-bar-wrap{margin-top:.5rem;display:flex;flex-direction:column;gap:5px}
+.burnout-seg{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9px;color:var(--text-2)}
+.burnout-seg-bar{flex:1;height:6px;border-radius:3px;overflow:hidden;background:var(--bg-elevated)}
+.burnout-seg-fill{height:100%;border-radius:3px;transition:width .5s}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media(max-width:640px){
+  .charts-2{grid-template-columns:1fr}
+  .ins-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .wr-stats{grid-template-columns:1fr 1fr}
+  .nav-tab .txt{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <div class="eyebrow">MANIT BHOPAL · ECE 4TH YEAR · ANALYST + SDE DUAL TRACK</div>
+      <div class="h-title">
+        PlacementOS
+        <span class="h-pill" id="h-pill">Select a week to begin</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="streak-badge">
+        <span>🔥</span>
+        <span id="streak-cur">0</span>
+        <span style="color:var(--text-3)">day streak</span>
+      </div>
+      <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <!-- OVERALL PROGRESS -->
+  <div class="main-prog">
+    <div class="prog-meta">
+      <span class="prog-label">8-WEEK PLACEMENT PREP · 56 DAYS</span>
+      <span class="prog-pct" id="prog-pct">0%</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- START DATE SETTINGS -->
+  <div class="start-row" id="start-row">
+    <span class="start-row-label">📅 Set Day 1 to enable streaks, carry-forward &amp; predictions</span>
+    <input type="date" id="date-input" onchange="onDateChange(this.value)">
+    <button class="btn-primary" onclick="startToday()">🚀 Start Today</button>
+    <button class="btn-ghost" id="reset-btn" onclick="resetData()" style="display:none">Reset Data</button>
+  </div>
+
+  <!-- NAV TABS -->
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="calendar" onclick="switchTab('calendar')">📅 <span class="txt">Calendar</span></button>
+    <button class="nav-tab" data-tab="analytics"  onclick="switchTab('analytics')">📊 <span class="txt">Analytics</span></button>
+    <button class="nav-tab" data-tab="weekly"     onclick="switchTab('weekly')">📋 <span class="txt">Weekly</span></button>
+    <button class="nav-tab" data-tab="insights"   onclick="switchTab('insights')">🔮 <span class="txt">Insights</span></button>
+  </nav>
+
+  <!-- =================== CALENDAR VIEW =================== -->
+  <div class="view active" id="view-calendar">
+    <div class="legend-strip" id="legend-strip"></div>
+    <div class="week-grid" id="week-grid"></div>
+    <div id="day-detail"></div>
+    <div class="nn-box">
+      <div class="nn-title">DAILY NON-NEGOTIABLES — ALL 8 WEEKS, EVERY SINGLE DAY</div>
+      <div class="nn-list">
+        <div class="nn-item"><span class="nn-dot"></span>Push something to GitHub. Even 3 lines. No zero days.</div>
+        <div class="nn-item"><span class="nn-dot"></span>Solve at least 1 aptitude problem, strictly timed.</div>
+        <div class="nn-item"><span class="nn-dot"></span>Solve at least 1 DSA problem — easy on tired days, medium on strong days.</div>
+        <div class="nn-item"><span class="nn-dot"></span>Read one thing about a target company or product. Ten minutes is enough.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== ANALYTICS VIEW =================== -->
+  <div class="view" id="view-analytics">
+    <div class="stats-grid" id="a-stats"></div>
+    <div class="charts-2">
+      <div class="ccrd"><div class="ctitle">WEEKLY COMPLETION %</div><div class="cbox"><canvas id="c-weekly"></canvas></div></div>
+      <div class="ccrd"><div class="ctitle">DAILY PROGRESS TREND</div><div class="cbox"><canvas id="c-trend"></canvas></div></div>
+    </div>
+    <div class="heatmap-crd">
+      <div class="ctitle">COMPLETION HEATMAP — 8 WEEKS × 7 DAYS</div>
+      <div class="hm-legend">
+        <span class="hm-lbl">0%</span>
+        <div class="hm-scale" id="hm-scale"></div>
+        <span class="hm-lbl">100%</span>
+        <span class="hm-lbl" style="margin-left:12px">◉ = Today</span>
+      </div>
+      <div class="hm-grid" id="hm-grid"></div>
+    </div>
+    <div class="cat-bk-crd">
+      <div class="ctitle">COMPLETION BY CATEGORY</div>
+      <div class="cat-rows" id="cat-rows"></div>
+    </div>
+  </div>
+
+  <!-- =================== WEEKLY REVIEW VIEW =================== -->
+  <div class="view" id="view-weekly">
+    <div class="week-selector" id="wk-selector"></div>
+    <div class="wr-stats" id="wr-stats"></div>
+    <div class="ccrd"><div class="ctitle">DAILY BREAKDOWN THIS WEEK</div><div class="cbox"><canvas id="c-wd"></canvas></div></div>
+    <div class="wr-days-list" id="wr-days"></div>
+  </div>
+
+  <!-- =================== INSIGHTS VIEW =================== -->
+  <div class="view" id="view-insights">
+    <div id="pred-list"></div>
+    <div class="ins-grid" id="ins-grid"></div>
+    <div id="backlog-section"></div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+/* ============================================================
+   DATA — PRESERVED EXACTLY FROM ORIGINAL SOURCE
+   ============================================================ */
+const CAT = {
+  dsa:   { l:"DSA",           c:"#1D9E75" },
+  sql:   { l:"SQL/Data",      c:"#185FA5" },
+  apt:   { l:"Aptitude",      c:"#BA7517" },
+  an:    { l:"Analyst/Cases", c:"#993556" },
+  build: { l:"Build/SD",      c:"#534AB7" },
+  prof:  { l:"Profile",       c:"#993C1D" },
+  java:  { l:"Java",          c:"#A32D2D" },
+  stats: { l:"Stats",         c:"#3B6D11" }
+};
+const DN = { Mon:"Monday", Tue:"Tuesday", Wed:"Wednesday", Thu:"Thursday", Fri:"Friday", Sat:"Saturday", Sun:"Sunday" };
+
+const WEEKS = [
+{n:1,theme:"Setup + Foundations",tl:"Build the base. Launch the presence.",tags:["GitHub Setup","Java OOP Stage 1","SQL 1–25","LinkedIn Launch","Aptitude Daily"],days:[
+  {d:"Mon",dn:"Day 1",tasks:[{c:"prof",t:"Set up 4 GitHub repos: dsa-java, data-analysis-project, java-rest-api, system-design-notes — add a README to each"},{c:"java",t:"Install IntelliJ IDEA Community Edition — do this today, environment issues eat prep time"},{c:"java",t:"Watch Bro Code: Classes & Objects (20 min) → write a Student class with name, rollNo, CGPA fields in Java"},{c:"sql",t:"LeetCode SQL problems 1–5 (SELECT, WHERE, basic filtering)"},{c:"apt",t:"30 min timed: Percentages & Ratios on IndiaBIX"},{c:"prof",t:'Rewrite LinkedIn headline: "ECE @ MANIT | Analyst + SDE Prep | Java, Python, SQL"'}],gh:"Push all 4 repo structures + Student.java to dsa-java/learning/"},
+  {d:"Tue",dn:"Day 2",tasks:[{c:"java",t:"Watch Bro Code: Constructors (15 min) → write Book class with constructor, print book details"},{c:"sql",t:"LeetCode SQL 6–10 (GROUP BY, COUNT, SUM, DISTINCT)"},{c:"apt",t:"30 min timed: Profit & Loss problems"},{c:"stats",t:"Watch StatQuest: Mean, Median, Variance, Standard Deviation (30 min)"},{c:"prof",t:"Rewrite LinkedIn About section — first person, honest, what you are building toward"}],gh:"Push Constructors practice → dsa-java/learning/Book.java"},
+  {d:"Wed",dn:"Day 3",tasks:[{c:"java",t:"Watch Bro Code: Encapsulation + Getters/Setters (15 min) → add private fields + getters to Student class"},{c:"dsa",t:"LC: Two Sum + Best Time to Buy/Sell Stock (Arrays warmup)"},{c:"sql",t:"LeetCode SQL 11–15 (HAVING, ORDER BY, LIMIT)"},{c:"apt",t:"30 min: Time-Speed-Distance problems (timed)"},{c:"prof",t:'Medium Blog 1 draft: "My dual-track placement plan as an ECE student"'}],gh:"Push Two Sum + Buy/Sell Stock to dsa-java/arrays/"},
+  {d:"Thu",dn:"Day 4",tasks:[{c:"java",t:"Watch Bro Code: Inheritance (20 min) → write Animal → Dog → PoliceDog class hierarchy"},{c:"dsa",t:"LC: Move Zeroes + Longest Substring Without Repeating Characters"},{c:"sql",t:"LeetCode SQL 16–20 (multi-table basics, simple JOINs intro)"},{c:"apt",t:"30 min: Work & Time problems"},{c:"stats",t:"Watch StatQuest: Basic Probability (20 min)"}],gh:"Push Inheritance example to dsa-java/learning/ + LC solutions"},
+  {d:"Fri",dn:"Day 5",tasks:[{c:"java",t:"Watch Bro Code: Interfaces (15 min) → write Payable interface, implement in Employee + Contractor classes"},{c:"dsa",t:"LC: Product of Array Except Self + Container With Most Water"},{c:"sql",t:"LeetCode SQL 21–25 (complete basic SELECT mastery)"},{c:"apt",t:"30 min: Basic Probability problems"},{c:"prof",t:"Publish Medium Blog 1 → Share on LinkedIn with 2–3 lines of personal context"}],gh:"Push Interfaces example + all this week's LC solutions"},
+  {d:"Sat",dn:"Day 6",tasks:[{c:"java",t:"Watch Bro Code: ArrayLists + HashMap (20 min) → write a simple inventory tracker using HashMap"},{c:"dsa",t:"LC: Top K Frequent Elements + Group Anagrams + Valid Anagram"},{c:"sql",t:"Revise SQL 1–25: re-read all solutions without running — understand each one"},{c:"an",t:"Browse Kaggle: find and download an e-commerce or food delivery dataset for analyst project"},{c:"prof",t:"Connect with 15–20 people on LinkedIn at target companies — genuine request"}],gh:"Push HashMap inventory + 3 hashing LC solutions"},
+  {d:"Sun",dn:"Day 7",tasks:[{c:"java",t:"Revision: re-read all 6 Java OOP files from this week without IDE. Can you explain each concept?"},{c:"dsa",t:"Review all 10 LC solutions — understand time + space complexity of each"},{c:"prof",t:"Update all READMEs, push any missing files, ensure today is green on contribution graph"},{c:"an",t:"Weekly reflection: note gaps, note wins, plan Week 2 priorities"}],gh:"Push weekly-reflection.md + ensure all 4 repos have clean READMEs"}
+]},
+{n:2,theme:"Linked Lists + Stacks + SQL JOINs",tl:"Go deeper. Stay consistent.",tags:["Linked Lists","Stacks/Queues","SQL JOINs","Analyst Project Starts","Blog 2"],days:[
+  {d:"Mon",dn:"Day 8",tasks:[{c:"dsa",t:"LC: Reverse Linked List + Detect Cycle using Floyd's Algorithm (the two-pointer trick)"},{c:"sql",t:"SQL: INNER JOIN + LEFT JOIN concepts + 3 practice problems on HackerRank"},{c:"apt",t:"30 min: TSD problems (timed)"},{c:"an",t:"Analyst Project: Load dataset — run df.head(), df.info(), df.describe()"},{c:"prof",t:'Push SD-notes: write "what-is-a-load-balancer.md" in your own words'}],gh:"Push Reverse LL + Floyd's Cycle Detection to dsa-java/linkedlists/"},
+  {d:"Tue",dn:"Day 9",tasks:[{c:"dsa",t:"LC: Merge Two Sorted Lists + Find Middle of Linked List"},{c:"sql",t:"SQL: RIGHT JOIN + SELF JOIN + 3 problems"},{c:"apt",t:"30 min: Work & Wages problems"},{c:"an",t:"Analyst Project: Handle nulls, fix data types, rename columns — clean the dataset"},{c:"java",t:"Bonus: Write a LinkedList class from scratch in Java (Node + next pointer) — no built-in"}],gh:"Push Merge Sorted Lists + custom LinkedList.java implementation"},
+  {d:"Wed",dn:"Day 10",tasks:[{c:"dsa",t:"LC: Remove Nth Node From End + Reorder List"},{c:"sql",t:"SQL: Subqueries (correlated + non-correlated) + 3 problems"},{c:"apt",t:"30 min: Basic Probability (timed)"},{c:"an",t:"Analyst Project: GroupBy aggregations — top 5 categories, average order value, revenue by segment"},{c:"prof",t:'Medium Blog 2 draft: "How I finally understood Floyd\'s Cycle Detection Algorithm"'}],gh:"Push Remove Nth Node + Reorder List solutions"},
+  {d:"Thu",dn:"Day 11",tasks:[{c:"dsa",t:"LC: Valid Parentheses + Min Stack (begin Stacks — understand the LIFO pattern)"},{c:"sql",t:"SQL: Complex GROUP BY + HAVING + 4 problems on HackerRank"},{c:"apt",t:"30 min: Mixed aptitude set (% + TSD + Work)"},{c:"an",t:"Analyst Project: Merge two dataframes — join on a key column, analyse the combined view"}],gh:"Push Valid Parentheses + Min Stack to dsa-java/stacks/"},
+  {d:"Fri",dn:"Day 12",tasks:[{c:"dsa",t:"LC: Next Greater Element I + II (monotonic stack — important interview pattern)"},{c:"sql",t:"LeetCode SQL 26–35 (JOINs + GROUP BY combined)"},{c:"apt",t:"30 min: Data Interpretation intro — bar chart sets"},{c:"prof",t:"Publish Medium Blog 2 → Share on LinkedIn"},{c:"an",t:"Analyst Project: Write first 2 clear business insights from your data"}],gh:"Push NGE solutions + analyst project initial notebook"},
+  {d:"Sat",dn:"Day 13",tasks:[{c:"dsa",t:"LC: Daily Temperatures + Largest Rectangle in Histogram (challenging stack problem)"},{c:"sql",t:"LeetCode SQL 36–50 — COMPLETE THE SQL 50 SET today!"},{c:"an",t:"Analyst Project: Add matplotlib charts — bar chart + line chart of key metrics"},{c:"prof",t:'Push SD-notes: "dns-and-cdn.md" + "client-server-model.md"'},{c:"build",t:"Spring Boot: Go to start.spring.io, generate a project, open in IntelliJ — just get it running"}],gh:"Push Daily Temps + analyst project with charts"},
+  {d:"Sun",dn:"Day 14",tasks:[{c:"dsa",t:"Review all LL + Stack solutions — can you solve Reverse LL + Valid Parentheses in 5 min each?"},{c:"sql",t:"SQL 50 DONE — celebrate, then review your 5 hardest problems once"},{c:"an",t:"Write 1 paragraph describing your project's main data story — what narrative are you telling?"},{c:"prof",t:"LinkedIn: Share one specific insight from your dataset (an actual finding, not just 'I made a project')"}],gh:"Ensure all solutions pushed + update analyst project README"}
+]},
+{n:3,theme:"Recursion + Trees + SD Phase 1 + Spring Boot Begins",tl:"Two big unlocks: Trees and how the web actually works.",tags:["Recursion","Binary Trees","SD Phase 1","HTTP/REST","Spring Boot Sittings 1–2","Analyst Project Done"],days:[
+  {d:"Mon",dn:"Day 15",tasks:[{c:"build",t:"Watch Fireship: REST API in 100 seconds + REST API Crash Course (~15 min total)"},{c:"build",t:"Watch Traversy Media: HTTP Crash Course (~40 min) — GET/POST/PUT/DELETE, status codes, request/response cycle"},{c:"dsa",t:"Recursion: Implement factorial, Fibonacci, sum of array recursively in Java — draw the call stack"},{c:"sql",t:"Window functions: ROW_NUMBER, RANK, DENSE_RANK — 5 HackerRank problems"},{c:"apt",t:"30 min: DI — bar chart sets (timed)"}],gh:"Push recursion basics to dsa-java/recursion/ + SD-notes: http-and-rest-basics.md"},
+  {d:"Tue",dn:"Day 16",tasks:[{c:"dsa",t:"Recursion: Generate all subsets of an array + Power(x,n) — practice drawing recursion trees"},{c:"sql",t:"Window functions: LAG, LEAD — 5 problems on HackerRank"},{c:"apt",t:"30 min: DI — pie charts (timed)"},{c:"an",t:"Analyst Project: Add matplotlib/seaborn visualizations — 3 meaningful charts that support your insights"},{c:"build",t:"Write in SD-notes: what-is-a-rest-api.md — explain it in your own words, 5 sentences"}],gh:"Push recursion problems + analyst project updated with charts"},
+  {d:"Wed",dn:"Day 17",tasks:[{c:"build",t:"Spring Boot Sitting 1 — WATCH ONLY, no coding yet: Amigoscode tutorial first 50 min. Understand folders, annotations, @SpringBootApplication"},{c:"dsa",t:"Binary Trees: Implement TreeNode in Java, write inorder + preorder + postorder traversal (recursive)"},{c:"sql",t:"Window functions: PARTITION BY patterns — 5 more problems"},{c:"prof",t:'Medium Blog 3 draft: "What actually happens when you type a URL in your browser"'}],gh:"Push BinaryTree.java with 3 traversals to dsa-java/trees/"},
+  {d:"Thu",dn:"Day 18",tasks:[{c:"build",t:"Spring Boot Sitting 2 — CODE ALONG: restart Amigoscode tutorial from scratch, get Hello World GET endpoint running in browser. This is your first real server!"},{c:"dsa",t:"LC: Maximum Depth of Binary Tree + Level Order Traversal (BFS using Queue)"},{c:"apt",t:"30 min: DI — table-based sets"},{c:"an",t:'Analyst Project: Write 3 clear business insights (e.g. "Category X drives 40% revenue but only 15% of orders")'}],gh:"Push Spring Boot hello-world project to java-rest-api repo"},
+  {d:"Fri",dn:"Day 19",tasks:[{c:"dsa",t:"LC: Diameter of Binary Tree + Symmetric Tree + Invert Binary Tree"},{c:"build",t:"Spring Boot: Add a second GET endpoint returning a list of objects (e.g. list of Students with data)"},{c:"an",t:"Analyst Project: COMPLETE — push to GitHub with full README (dataset, method, insights, charts)"},{c:"prof",t:"Publish Medium Blog 3 → LinkedIn share + mention what you learned building the analyst project"}],gh:"Push 3 Tree LC solutions + analyst project FINAL version"},
+  {d:"Sat",dn:"Day 20",tasks:[{c:"dsa",t:"LC: Path Sum I + Is Height Balanced Binary Tree"},{c:"build",t:"Read System Design Primer on GitHub: Chapter 1 (Scalability basics)"},{c:"build",t:"Push SD-notes: scalability-basics.md + vertical-vs-horizontal-scaling.md"},{c:"prof",t:"LinkedIn: Post sharing one specific data finding from your analyst project — frame it as a business insight"}],gh:"Push Path Sum solution + 2 new SD notes files"},
+  {d:"Sun",dn:"Day 21",tasks:[{c:"build",t:"Read SD Primer Chapters 2–3 → push notes: caching-intro.md + load-balancer-deep.md"},{c:"dsa",t:"Review: trace through a full tree traversal by hand on paper without IDE — inorder on a 7-node tree"},{c:"prof",t:"Weekly reflection: Analyst project done, Spring Boot running, SQL 50 done, 3 blogs published"}],gh:"Push SD Phase 1 notes — 5 markdown files total in system-design-notes/"}
+]},
+{n:4,theme:"BSTs + Graphs + Spring Boot Project + OS Core + SD Phase 2",tl:"Build the backend. Understand the systems.",tags:["BSTs","Graphs BFS/DFS","Spring Boot CRUD","OS Core","SD Phase 2","Blog 4"],days:[
+  {d:"Mon",dn:"Day 22",tasks:[{c:"build",t:"Spring Boot Sitting 3 — CODE ALONG: database section — add H2 in-memory DB, create Entity class, JPA Repository"},{c:"dsa",t:"LC: Validate BST + Search in BST + Insert into BST"},{c:"build",t:"SD Phase 2: Study SQL vs NoSQL — when to use which. Push sql-vs-nosql.md"},{c:"apt",t:"30 min: Logical reasoning — syllogisms"}],gh:"Push Spring Boot with DB connection + BST LC solutions"},
+  {d:"Tue",dn:"Day 23",tasks:[{c:"build",t:"Spring Boot: Add full CRUD — POST (create), PUT (update), DELETE endpoints. Test every endpoint in Postman."},{c:"dsa",t:"LC: Delete Node in BST + BST to Greater Sum Tree"},{c:"build",t:"SD Phase 2: Caching deep — what is Redis, cache hit/miss, cache invalidation. Push caching-redis.md"},{c:"apt",t:"30 min: Logical reasoning — blood relations"}],gh:"Push full CRUD Spring Boot + caching notes"},
+  {d:"Wed",dn:"Day 24",tasks:[{c:"build",t:"Spring Boot: Polish — proper error handling (404, 400), write README: what it does, how to run, endpoint list, what you learned"},{c:"dsa",t:"LC: LCA of Binary Search Tree + Convert Sorted Array to BST"},{c:"build",t:"SD Phase 2: Message Queues + Rate Limiting concept. Push message-queues.md + rate-limiting.md"},{c:"prof",t:"Medium Blog 4 draft: your analyst project findings (dataset, questions asked, key business insights)"}],gh:"Push final Spring Boot project with complete README to java-rest-api/"},
+  {d:"Thu",dn:"Day 25",tasks:[{c:"dsa",t:"Graphs: Implement adjacency list in Java, write BFS traversal (Queue), write DFS traversal (Stack/recursion)"},{c:"build",t:"OS Core: Processes vs Threads, context switching, what a deadlock is. Push os-processes-threads.md"},{c:"apt",t:"30 min: Logical reasoning — seating arrangement"},{c:"build",t:"SD Phase 2: REST API design principles — versioning, statelessness, resource naming. Push rest-api-design.md"}],gh:"Push Graph.java (adjacency list + BFS + DFS) + OS core notes"},
+  {d:"Fri",dn:"Day 26",tasks:[{c:"dsa",t:"LC: Number of Islands + Connected Components + Flood Fill (BFS on 2D grid — most common graph pattern)"},{c:"build",t:"OS Core: Virtual Memory + Paging + 4 conditions of Deadlock. Push os-memory-deadlock.md"},{c:"build",t:"DBMS Revision: ACID properties + indexing types (B-tree, hash index). Push dbms-acid-indexing.md"},{c:"prof",t:"Publish Medium Blog 4 → LinkedIn share + post about building your first backend"}],gh:"Push 3 Graph LC solutions + OS + DBMS notes"},
+  {d:"Sat",dn:"Day 27",tasks:[{c:"dsa",t:"LC: Rotting Oranges (BFS) + Pacific Atlantic Water Flow"},{c:"build",t:"SD Phase 2 COMPLETE: review all 6 notes files — can you explain each without reading?"},{c:"apt",t:"30 min: Mixed DI + Logical Reasoning set"},{c:"prof",t:"Spring Boot: Add project to resume. Push Postman collection screenshots to README."}],gh:"Push 2 BFS problems + finalize all SD Phase 2 notes"},
+  {d:"Sun",dn:"Day 28",tasks:[{c:"dsa",t:"Review: trace through BFS and DFS on a graph by hand on paper — 10 minutes without IDE"},{c:"prof",t:"LinkedIn: Honest post about building your first backend — what confused you, what finally clicked"},{c:"an",t:"Weekly reflection: Spring Boot done, OS Core done, SD Phase 2 done, Graphs done — plan Week 5"}],gh:"Ensure all 4 repos clean with today's commit"}
+]},
+{n:5,theme:"Medium DSA + SD Phase 3 + Cases Begin + Stats",tl:"Push into medium difficulty. Start thinking like an analyst.",tags:["Medium Trees/Graphs","Binary Search Medium","4 SD Designs","Cases + Guesstimates","Stats Complete","Blog 5"],days:[
+  {d:"Mon",dn:"Day 29",tasks:[{c:"dsa",t:"LC Medium: Binary Tree Path Sum II + Right Side View of Binary Tree"},{c:"build",t:"SD Phase 3: Design URL Shortener — draw in Excalidraw, document requirements → components → DB schema → trade-offs. Push url-shortener-design.md"},{c:"an",t:"Cases: Read profitability framework (revenue side + cost side). Explain it out loud once."},{c:"apt",t:"30 min: Mixed aptitude (DI + LR + quant)"}],gh:"Push 2 medium Tree solutions + url-shortener-design.md"},
+  {d:"Tue",dn:"Day 30",tasks:[{c:"dsa",t:"LC Medium: Binary Tree Zigzag Level Order + Construct BT from Preorder + Inorder"},{c:"build",t:"SD Phase 3: Design Pastebin. Push pastebin-design.md"},{c:"an",t:"Cases: Market Entry framework — read + explain aloud once"},{c:"stats",t:"Stats: Normal distribution, 68-95-99.7 rule, StatQuest: Normal Distribution video (15 min)"}],gh:"Push zigzag + construct BT solutions + pastebin-design.md"},
+  {d:"Wed",dn:"Day 31",tasks:[{c:"dsa",t:"LC: Graph Medium — Detect Cycle in Directed Graph + BFS Shortest Path (01 Matrix)"},{c:"build",t:"SD Phase 3: Design Rate Limiter. Push rate-limiter-design.md"},{c:"stats",t:"Stats: Correlation vs Causation — the most important distinction in analyst interviews"},{c:"prof",t:'Medium Blog 5 draft: "How I\'d estimate Zomato\'s daily orders in Bhopal" — walk through guesstimate thinking step by step'}],gh:"Push cycle detection + 01 Matrix + rate-limiter-design.md"},
+  {d:"Thu",dn:"Day 32",tasks:[{c:"dsa",t:"LC: Binary Search Medium — Search in Rotated Sorted Array + Find Minimum in Rotated Array"},{c:"build",t:"SD Phase 3: Design Notification System. Push notification-system-design.md"},{c:"stats",t:"Stats: A/B Testing intuition — p-value, null hypothesis, Type I/II errors. StatQuest: Hypothesis Testing (20 min)"},{c:"apt",t:"30 min: Permutation & Combination + Probability (timed)"}],gh:"Push Binary Search solutions + notification-system-design.md"},
+  {d:"Fri",dn:"Day 33",tasks:[{c:"dsa",t:"OOPs Deep Dive: Write 3 Java examples — inheritance hierarchy, interface + 2 implementations, abstract class scenario"},{c:"an",t:"Guesstimates: Practice 2 OUT LOUD timed (Swiggy orders in Bhopal/day + number of ATMs in India). RECORD yourself once — listen back."},{c:"build",t:"SD Phase 3 Review: explain each of the 4 designs aloud without notes, 3 minutes each"},{c:"prof",t:"Publish Medium Blog 5 → LinkedIn share"}],gh:"Push OOPs examples to dsa-java/oops/ + all SD Phase 3 docs finalized"},
+  {d:"Sat",dn:"Day 34",tasks:[{c:"dsa",t:"LC: First and Last Position + Koko Eating Bananas + 1 medium graph problem of your choice"},{c:"dsa",t:"OOPs: Interface vs Abstract class — write a Java example showing when each is appropriate (with inline comments)"},{c:"stats",t:"Stats FINAL DAY: Regression intuition — what a regression line means, when to use vs correlation"},{c:"apt",t:"30 min: Full mixed OA-style set — timed strictly, simulate real OA pressure"}],gh:"Push Binary Search + OOPs interface/abstract comparison file"},
+  {d:"Sun",dn:"Day 35",tasks:[{c:"build",t:"FIRST FULL MOCK OA: 2 DSA problems (1 easy + 1 medium) + 10 aptitude + 5 SQL. Strictly timed. Use HackerRank."},{c:"an",t:"Post-OA analysis: note every problem you struggled with — these become Week 6 priority topics"},{c:"prof",t:"Weekly reflection: Stats done, 4 SD designs done, Cases started, OOPs in Java done"}],gh:"Push mock OA reflection notes + any missed solutions from this week"}
+]},
+{n:6,theme:"Simulation Mode + DP Intro + SD Phase 4 + Product Thinking",tl:"Stop learning. Start performing.",tags:["DP Introduction","Mock OAs x2","SD Phase 4","Product Thinking","Consulting Cases x2","Blog 6"],days:[
+  {d:"Mon",dn:"Day 36",tasks:[{c:"dsa",t:"DP Intro: Fibonacci with memoization + Climbing Stairs + House Robber I — understand overlapping subproblems mental model"},{c:"build",t:"SD Phase 4: Design Social Media Feed — draw in Excalidraw, push social-feed-design.md"},{c:"an",t:"Product Thinking: Answer out loud — 'What metrics would you track for Zomato's new group order feature?'"},{c:"apt",t:"30 min: Timed mixed aptitude"}],gh:"Push DP solutions (fibonacci-dp, climbing-stairs, house-robber) + social-feed-design.md"},
+  {d:"Tue",dn:"Day 37",tasks:[{c:"dsa",t:"LC DP: House Robber II + Coin Change — spend time truly understanding the state transition, not just the code"},{c:"build",t:"SD Phase 4: Design Uber-lite Ride Sharing. Push uber-lite-design.md"},{c:"an",t:"Cases: Full consulting case 1 on PrepLounge (profitability). Speak out loud. Time yourself."},{c:"apt",t:"30 min: DI + LR mixed"}],gh:"Push House Robber II + Coin Change + uber-lite-design.md"},
+  {d:"Wed",dn:"Day 38",tasks:[{c:"dsa",t:"LC DP: Longest Common Subsequence + Longest Increasing Subsequence"},{c:"build",t:"SD Practice: Explain Social Media Feed design out loud — defend every component choice under questioning"},{c:"an",t:"Product Thinking: 'Why might Razorpay's payment success rate drop?' — structure answer using funnel analysis"},{c:"prof",t:'Medium Blog 6 draft: "How I\'d design a URL Shortener (beginner walkthrough)"'}],gh:"Push LCS + LIS solutions"},
+  {d:"Thu",dn:"Day 39",tasks:[{c:"dsa",t:"LC DP: 0/1 Knapsack — implement completely from scratch, no reference. This is a milestone."},{c:"build",t:"MOCK OA 2 full timed: 2 DSA + 10 aptitude + 5 SQL. Compare results to Mock OA 1."},{c:"an",t:"Product Thinking: 'How would you measure success of PhonePe adding a new UPI feature?' — metrics framework"},{c:"apt",t:"Review weak areas from Mock OA 2 immediately after finishing"}],gh:"Push 0/1 Knapsack + mock OA 2 reflection notes"},
+  {d:"Fri",dn:"Day 40",tasks:[{c:"an",t:"Cases: Full consulting case 2 on PrepLounge (market entry). Record yourself if possible — listen back."},{c:"build",t:"SD Practice: Explain Uber-lite design aloud — 3 minutes, defend every component"},{c:"prof",t:"Publish Medium Blog 6 → LinkedIn post: honest mock OA reflection (what was hard, what improved)"},{c:"apt",t:"30 min: Drill your weakest OA section from the two mocks"}],gh:"Push any pending DP files + SD notes update"},
+  {d:"Sat",dn:"Day 41",tasks:[{c:"dsa",t:"LC: 5 medium problems — Trees or Graphs based on your identified weak areas from mocks"},{c:"build",t:"Add Excalidraw diagrams as screenshots to system-design-notes GitHub repo"},{c:"an",t:"Company deep-dive: Razorpay + PhonePe — business model, key products, how they make money"},{c:"prof",t:"Schedule a Pramp mock interview for Week 7"}],gh:"Push 5 medium LC solutions + SD diagram images to system-design-notes/"},
+  {d:"Sun",dn:"Day 42",tasks:[{c:"dsa",t:"DP Revision: Solve Climbing Stairs + House Robber I without notes — should be under 15 min"},{c:"build",t:"SD Revision: Sketch all 6 designs (URL Shortener, Pastebin, Rate Limiter, Notification, Social Feed, Uber-lite) from memory"},{c:"prof",t:"LinkedIn: Post on a product decision from Razorpay or PhonePe you found clever — show genuine analysis"},{c:"an",t:"Weekly reflection: DP done, 6 SD designs done, 2 mock OAs done, 2 cases done"}],gh:"Ensure 42-day contribution graph is clean + push weekly reflection"}
+]},
+{n:7,theme:"Company-Specific + SD Mocks + Amazon LPs + Resume Final",tl:"Stop preparing broadly. Start preparing specifically.",tags:["Company-Tagged LC","Amazon LPs (STAR)","SD Mock Sessions","Resume Final","Case Mock","Blog 7"],days:[
+  {d:"Mon",dn:"Day 43",tasks:[{c:"dsa",t:"LC: 10 Amazon-tagged problems (filter on LeetCode) — Trees + Arrays focus. Push to dsa-java/company-wise/amazon/"},{c:"an",t:"Amazon research: business model (AWS + retail + ads), key metrics (GMV, Prime), recent product launches"},{c:"an",t:"Amazon LP: Prepare STAR story for Customer Obsession — use your Quizzers Club or event organizing story"},{c:"apt",t:"30 min: Amazon-style OA aptitude — note that Amazon also has WorkStyle Assessment (values alignment)"}],gh:"Push Amazon-tagged solutions to dsa-java/company-wise/amazon/"},
+  {d:"Tue",dn:"Day 44",tasks:[{c:"dsa",t:"LC: 10 Flipkart + Meesho tagged problems (medium difficulty focus)"},{c:"an",t:"Company research: Flipkart (Walmart-owned, e-commerce), Meesho (social commerce, tier 2/3 India focus)"},{c:"an",t:"Amazon LPs: STAR stories for Ownership + Invent & Simplify"},{c:"build",t:"SD Mock Session 1: Ask a friend to be interviewer — design URL Shortener, defend every choice under questioning"}],gh:"Push Flipkart + Meesho tagged solutions to company-wise folders"},
+  {d:"Wed",dn:"Day 45",tasks:[{c:"dsa",t:"LC: Zomato + Razorpay + PhonePe tagged problems (10 problems)"},{c:"an",t:"Company research: Zomato (food + quick commerce), Razorpay (payments infra), PhonePe (UPI + fintech)"},{c:"an",t:"Amazon LPs: STAR stories for Dive Deep + Deliver Results"},{c:"prof",t:'Medium Blog 7 draft: "7 weeks into dual-track prep — what I\'d tell myself on Day 1"'}],gh:"Push remaining company-tagged solutions"},
+  {d:"Thu",dn:"Day 46",tasks:[{c:"an",t:"Resume FINAL: 1 page, both projects listed, skills, CGPA, Quizzers Club with impact numbers (events organized, team size)"},{c:"an",t:"Cases: 1 full consulting case mock — with a friend as interviewer. Debrief together."},{c:"build",t:"SD Mock Session 2: Social Media Feed + Uber-lite — defend under probing questions from friend"},{c:"apt",t:"30 min: Hardest aptitude set yet — push your speed limit"}],gh:"Push resume as resume.md + any LC solutions"},
+  {d:"Fri",dn:"Day 47",tasks:[{c:"sql",t:"SQL Revision: 5 timed problems — window functions + complex JOINs. Speed is the goal."},{c:"an",t:"Python Revision: groupby, merge, value_counts, pivot_table speed pass — no new learning, just accuracy"},{c:"prof",t:"Publish Medium Blog 7 → LinkedIn share"},{c:"build",t:"OOPs Revision: write 5 Java examples from memory in 30 min — check against originals after"}],gh:"Push SQL + Python revision notes as markdown files"},
+  {d:"Sat",dn:"Day 48",tasks:[{c:"dsa",t:"LC: 5 problems from your weakest topic — identify from all mock OA reviews"},{c:"an",t:"Resume: Get reviewed by a friend, senior, or mentor. Make all edits today."},{c:"build",t:"CS Core Final Revision: OS + DBMS + CN — read all notes once without writing"},{c:"prof",t:"LinkedIn: Connect with 2–3 MANIT alumni at target companies. Write a genuine 2-line message — no template."}],gh:"Push any missing solutions + update all 4 repos to latest"},
+  {d:"Sun",dn:"Day 49",tasks:[{c:"dsa",t:"Real Test: Solve 3 medium problems you have NEVER seen before — no hints. This measures true readiness."},{c:"an",t:"Say all 5 Amazon LP stories out loud — each under 2 minutes. Check delivery feels natural."},{c:"prof",t:"GitHub: All 4 repos clean, READMEs complete, 49-day contribution graph showing"},{c:"prof",t:"Write your top 3 watch areas going into Week 8 — be honest. Knowing gaps is strength."}],gh:"Push 3 unseen LC solutions + final-week-watchlist.md"}
+]},
+{n:8,theme:"Full Simulation + Interview Readiness",tl:"No new topics. Only performance.",tags:["Mock Interviews x2","Behavioral Prep","No New Topics","Profile Final","Rest & Recover","Blog 8"],days:[
+  {d:"Mon",dn:"Day 50",tasks:[{c:"dsa",t:"2–3 LC problems — your weakest topic only. Treat this as a warm-up, not a grind."},{c:"build",t:"Pramp Mock Interview 1: full technical interview — DSA + OOPs questions. THINK OUT LOUD throughout."},{c:"an",t:"Behavioral: 'Tell me about yourself' — practice until under 90 seconds and feels natural, not memorised"},{c:"apt",t:"30 min: One final full mock OA aptitude set"}],gh:"Push 2-3 LC solutions + interview-prep-notes.md with your key talking points"},
+  {d:"Tue",dn:"Day 51",tasks:[{c:"dsa",t:"2–3 LC problems — Arrays or Trees based on Pramp mock feedback"},{c:"an",t:"Behavioral: 'Why this company' for top 3 targets — out loud, specific, genuine (Amazon / Razorpay / Zomato)"},{c:"an",t:"Cases: Final full mock consulting case on PrepLounge — last one before real interviews"},{c:"prof",t:"Medium Blog 8 draft: your best project write-up (analyst project or Spring Boot — whichever you're most proud of)"}],gh:"Push behavioral prep notes + LC solutions"},
+  {d:"Wed",dn:"Day 52",tasks:[{c:"build",t:"Pramp Mock Interview 2 (with a friend): DSA + OOPs + 1 SD question. Record if possible — watch it back once."},{c:"dsa",t:"2–3 medium LC problems — unseen, no hints"},{c:"build",t:"CS Core Final: read OOPs + OS + DBMS + CN notes one last time — 30 seconds per concept is enough"},{c:"prof",t:"Publish Medium Blog 8 → LinkedIn final pre-placement post: what you built, what you're excited about. Genuine."}],gh:"Push mock interview reflection notes"},
+  {d:"Thu",dn:"Day 53",tasks:[{c:"dsa",t:"2 easy LC problems — confidence warmup only. No grinding today."},{c:"an",t:"All 5 Amazon LP stories out loud one final time — natural delivery check"},{c:"sql",t:"3 window function + 3 complex JOIN SQL problems, timed. Done after this."},{c:"build",t:"SD Final: sketch all 6 designs from memory on paper — 2 minutes each. Last SD prep."}],gh:"Push final SQL practice files"},
+  {d:"Fri",dn:"Day 54",tasks:[{c:"dsa",t:"2 medium problems — rhythm maintenance only, no new patterns"},{c:"an",t:"One final guesstimate out loud — choose a new city or product you haven't practiced before"},{c:"prof",t:"GitHub Final: all 4 repos clean, READMEs updated, 54-day contribution graph is green"},{c:"prof",t:"LinkedIn Final Audit: photo, headline, about, projects, skills all complete and accurate"}],gh:"Final repo audit — fix any broken READMEs, push any missing files"},
+  {d:"Sat",dn:"Day 55",tasks:[{c:"build",t:"Write personal cheat sheet: key SD concepts (1 page) + key SQL patterns (1 page) + stats concepts (half page). Push as my-cheat-sheet.md"},{c:"dsa",t:"1–2 easy LC problems for warmup only — do not attempt new patterns today"},{c:"an",t:"Read your analyst project README + Spring Boot README aloud — practice explaining each in 90 seconds"},{c:"prof",t:"SLEEP PROPERLY. A rested brain outperforms a tired one in every interview. This is not optional."}],gh:"Push my-cheat-sheet.md — your most important commit of these 8 weeks"},
+  {d:"Sun",dn:"Day 56",tasks:[{c:"prof",t:"REST DAY. Light reading only — scan target company news (10 minutes maximum)."},{c:"an",t:"Mental prep: you have shown up for 56 days. Your GitHub proves it. Your blogs prove it. Trust the work."},{c:"prof",t:"Check OA dates + interview schedule for your upcoming companies. Know what is coming."},{c:"prof",t:"Sleep early. Tomorrow begins the real thing."}],gh:"Optional: push week-8-done.md — one paragraph on how you feel. You will want to read it later."}
+]}
+];
+
+/* ============================================================
+   STATE & STORAGE
+   ============================================================ */
+const STORAGE_KEY = 'placement_os_v1';
+const STREAK_THRESHOLD = 0.6; // 60% completion = "active day"
+
+let STATE = loadState();
+let selWeek = null;  // 0-indexed selected week
+let selDay  = 0;     // 0-indexed selected day within week
+let selReviewWeek = 0;
+let chartInstances = {};  // track chart.js instances for destruction
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { startDate: null, completions: {}, theme: 'dark' };
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); }
+  catch(e) { console.warn('Storage save failed:', e); }
+}
+
+/* ============================================================
+   HELPERS — TASK IDs & COORDS
+   ============================================================ */
+// Unique ID: "W{wi}_D{di}_T{ti}"
+const tid = (wi, di, ti) => `W${wi}_D${di}_T${ti}`;
+
+function getDayCoords(dayIndex) {
+  return { wi: Math.floor(dayIndex / 7), di: dayIndex % 7 };
+}
+
+function getDayIndex(wi, di) { return wi * 7 + di; }
+
+function isTaskDone(wi, di, ti) {
+  return !!STATE.completions[tid(wi, di, ti)];
+}
+
+function toggleTask(wi, di, ti) {
+  const id = tid(wi, di, ti);
+  STATE.completions[id] = !STATE.completions[id];
+  saveState();
+}
+
+/** Completion rate for a single day (0–1) */
+function dayRate(wi, di) {
+  const tasks = WEEKS[wi]?.days[di]?.tasks;
+  if (!tasks || !tasks.length) return 0;
+  const done = tasks.filter((_, ti) => isTaskDone(wi, di, ti)).length;
+  return done / tasks.length;
+}
+
+/** Elapsed days since startDate (capped at 56) */
+function elapsedDays() {
+  if (!STATE.startDate) return 0;
+  const ms = Date.now() - new Date(STATE.startDate).getTime();
+  return Math.min(Math.max(0, Math.floor(ms / 86400000)), 56);
+}
+
+/** Which absolute day index is "today" (0-based, or -1 if not started) */
+function todayDayIndex() {
+  if (!STATE.startDate) return -1;
+  const ms = Date.now() - new Date(STATE.startDate).getTime();
+  const d = Math.floor(ms / 86400000);
+  return Math.min(Math.max(0, d), 55);
+}
+
+/* ============================================================
+   ANALYTICS CALCULATIONS
+   ============================================================ */
+/** Overall: total tasks, completed, rate */
+function overallStats() {
+  let total = 0, done = 0;
+  WEEKS.forEach((w, wi) => w.days.forEach((d, di) => {
+    d.tasks.forEach((_, ti) => { total++; if (isTaskDone(wi, di, ti)) done++; });
+  }));
+  return { total, done, rate: total > 0 ? done / total : 0 };
+}
+
+/** Weekly stats array */
+function weeklyStats() {
+  return WEEKS.map((w, wi) => {
+    let total = 0, done = 0;
+    w.days.forEach((d, di) => d.tasks.forEach((_, ti) => { total++; if (isTaskDone(wi, di, ti)) done++; }));
+    return { n: wi + 1, total, done, rate: total > 0 ? done / total : 0 };
+  });
+}
+
+/** Per-day rates for all 56 days (empty if not started) */
+function allDayRates() {
+  return Array.from({ length: 56 }, (_, i) => {
+    const { wi, di } = getDayCoords(i);
+    return dayRate(wi, di);
+  });
+}
+
+/** Category-level breakdown */
+function catStats() {
+  const result = {};
+  Object.keys(CAT).forEach(k => result[k] = { total: 0, done: 0 });
+  WEEKS.forEach((w, wi) => w.days.forEach((d, di) => d.tasks.forEach((t, ti) => {
+    if (!result[t.c]) return;
+    result[t.c].total++;
+    if (isTaskDone(wi, di, ti)) result[t.c].done++;
+  })));
+  return result;
+}
+
+/* ============================================================
+   STREAK ENGINE
+   ============================================================ */
+function streakData() {
+  const elapsed = elapsedDays();
+  let cur = 0, longest = 0, missed = 0, streak = 0;
+  for (let d = 0; d < elapsed; d++) {
+    const { wi, di } = getDayCoords(d);
+    if (dayRate(wi, di) >= STREAK_THRESHOLD) {
+      streak++;
+      longest = Math.max(longest, streak);
+    } else {
+      if (d > 0) missed++;
+      streak = 0;
+    }
+  }
+  cur = streak;
+  return { cur, longest, missed };
+}
+
+/* ============================================================
+   CARRY-FORWARD LOGIC
+   ============================================================ */
+/** Returns incomplete tasks from all days BEFORE dayIndex = wi*7+di */
+function carriedOver(wi, di) {
+  const limit = getDayIndex(wi, di);
+  const carry = [];
+  for (let d = 0; d < limit; d++) {
+    const { wi: pwi, di: pdi } = getDayCoords(d);
+    WEEKS[pwi]?.days[pdi]?.tasks.forEach((task, ti) => {
+      if (!isTaskDone(pwi, pdi, ti)) {
+        carry.push({ task, pwi, pdi, ti, fromDay: WEEKS[pwi].days[pdi].dn });
+      }
+    });
+  }
+  return carry;
+}
+
+/* ============================================================
+   PREDICTIVE INTELLIGENCE (heuristic)
+   ============================================================ */
+function predictions() {
+  const elapsed = elapsedDays();
+  if (elapsed < 3) return [{ type:'info', icon:'💡', title:'Keep going', sub:`3+ days needed to generate predictions. You're on Day ${elapsed || 0}.` }];
+
+  const look = Math.min(7, elapsed);
+  const rates = [];
+  for (let d = elapsed - look; d < elapsed; d++) {
+    const { wi, di } = getDayCoords(d);
+    rates.push(dayRate(wi, di));
+  }
+  const avg = rates.reduce((a, b) => a + b, 0) / rates.length;
+  const recent3 = rates.slice(-3).reduce((a, b) => a + b, 0) / 3;
+  const early3  = rates.slice(0, 3).reduce((a, b) => a + b, 0) / 3;
+  const trend   = recent3 - early3;
+
+  const ins = [];
+
+  // Risk of missing tomorrow
+  if (avg < 0.35) {
+    ins.push({ type:'danger', icon:'⚠️', title:'High risk of missing tomorrow', sub:`Your avg completion over the last ${look} days is ${pct(avg)}. Push for at least 2 tasks today to break the pattern.` });
+  } else if (avg < 0.6) {
+    ins.push({ type:'warning', icon:'📉', title:'Moderate risk — aim for 60%+ today', sub:`You're averaging ${pct(avg)} over the last ${look} days. One strong day can reset momentum.` });
+  } else {
+    ins.push({ type:'success', icon:'✅', title:`Solid consistency — ${pct(avg)} avg`, sub:`You've been above 60% for most of the last ${look} days. Keep the rhythm.` });
+  }
+
+  // Trend direction
+  if (trend < -0.15) {
+    ins.push({ type:'warning', icon:'📉', title:'Consistency is dropping', sub:`Recent days average ${pct(recent3)} vs earlier ${pct(early3)}. Consider reducing tomorrow's load by ~20%.` });
+  } else if (trend > 0.15) {
+    ins.push({ type:'success', icon:'📈', title:'You\'re improving', sub:`Your last 3 days (${pct(recent3)}) are stronger than your earlier average (${pct(early3)}). Great momentum.` });
+  }
+
+  // Day-of-week analysis
+  const dowRates = {};
+  for (let d = 0; d < elapsed; d++) {
+    const { wi, di } = getDayCoords(d);
+    const dayAbbr = WEEKS[wi].days[di].d;
+    if (!dowRates[dayAbbr]) dowRates[dayAbbr] = [];
+    dowRates[dayAbbr].push(dayRate(wi, di));
+  }
+  const dowAvg = Object.entries(dowRates).map(([day, rs]) => ({ day, avg: rs.reduce((a,b)=>a+b,0)/rs.length }));
+  if (dowAvg.length >= 3) {
+    const best  = dowAvg.reduce((a, b) => a.avg > b.avg ? a : b);
+    const worst = dowAvg.reduce((a, b) => a.avg < b.avg ? a : b);
+    if (best.day !== worst.day) {
+      ins.push({ type:'info', icon:'📅', title:`Best day: ${DN[best.day] || best.day}`, sub:`You average ${pct(best.avg)} on ${DN[best.day]}s and ${pct(worst.avg)} on ${DN[worst.day]}s. Plan lighter loads on your weak day.` });
+    }
+  }
+
+  // Burnout warning
+  let pending7 = 0, total7 = 0;
+  for (let d = Math.max(0, elapsed - 7); d < elapsed; d++) {
+    const { wi, di } = getDayCoords(d);
+    WEEKS[wi]?.days[di]?.tasks.forEach((_, ti) => {
+      total7++; if (!isTaskDone(wi, di, ti)) pending7++;
+    });
+  }
+  if (total7 > 0 && pending7 / total7 > 0.6) {
+    ins.push({ type:'danger', icon:'🔥', title:'Burnout risk — high backlog', sub:`${pending7} of your last ${total7} tasks are incomplete. Consider doing a "catch-up day" before moving forward.` });
+  }
+
+  return ins;
+}
+
+/** Productivity score 0–100 */
+function productivityScore() {
+  const { rate } = overallStats();
+  const { cur } = streakData();
+  const elapsed = elapsedDays();
+  let aboveThresh = 0;
+  for (let d = 0; d < elapsed; d++) {
+    const { wi, di } = getDayCoords(d);
+    if (dayRate(wi, di) >= STREAK_THRESHOLD) aboveThresh++;
+  }
+  const consistency = elapsed > 0 ? aboveThresh / elapsed : 0;
+  const streakBonus = Math.min(cur / 7, 1);
+  return Math.round(rate * 50 + consistency * 30 + streakBonus * 20);
+}
+
+/** Burnout indicator (0 = healthy, 3 = high risk) */
+function burnoutLevel() {
+  const elapsed = elapsedDays();
+  if (elapsed < 5) return { level: 0, label: 'N/A', color: 'var(--text-3)' };
+  let pending = 0, total = 0;
+  for (let d = Math.max(0, elapsed - 7); d < elapsed; d++) {
+    const { wi, di } = getDayCoords(d);
+    WEEKS[wi]?.days[di]?.tasks.forEach((_, ti) => { total++; if (!isTaskDone(wi, di, ti)) pending++; });
+  }
+  const r = total > 0 ? pending / total : 0;
+  if (r > 0.6) return { level: 3, label: 'High Risk',   pct: r, color: 'var(--danger)'  };
+  if (r > 0.4) return { level: 2, label: 'Moderate',    pct: r, color: 'var(--warn)'    };
+  if (r > 0.2) return { level: 1, label: 'Low',         pct: r, color: 'var(--success)' };
+  return             { level: 0, label: 'Healthy',      pct: r, color: 'var(--accent)'  };
+}
+
+/** Total backlog (incomplete tasks from elapsed days) */
+function totalBacklog() {
+  const elapsed = elapsedDays();
+  let count = 0;
+  for (let d = 0; d < elapsed; d++) {
+    const { wi, di } = getDayCoords(d);
+    WEEKS[wi]?.days[di]?.tasks.forEach((_, ti) => { if (!isTaskDone(wi, di, ti)) count++; });
+  }
+  return count;
+}
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+const pct = r => Math.round(r * 100) + '%';
+const hex2rgb = h => {
+  const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h);
+  return r ? `${parseInt(r[1],16)},${parseInt(r[2],16)},${parseInt(r[3],16)}` : '99,102,241';
+};
+
+function heatColor(rate, isDark) {
+  if (rate === 0) return isDark ? '#1A1A2E' : '#EAEAF8';
+  if (rate < 0.25) return isDark ? '#1F3020' : '#D4EDD4';
+  if (rate < 0.5)  return isDark ? '#2D5230' : '#A8D8A8';
+  if (rate < 0.75) return isDark ? '#3B7A3E' : '#70C074';
+  return '#4DB452';
+}
+
+function getChartColors() {
+  const dark = document.documentElement.dataset.theme !== 'light';
+  return {
+    grid: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)',
+    tick: dark ? '#404060' : '#9090B0',
+    tooltip: dark ? '#0F0F1A' : '#ffffff',
+  };
+}
+
+function destroyChart(id) {
+  if (chartInstances[id]) {
+    chartInstances[id].destroy();
+    delete chartInstances[id];
+  }
+}
+
+/* ============================================================
+   THEME
+   ============================================================ */
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.getElementById('theme-btn').textContent = theme === 'dark' ? '🌙' : '☀️';
+}
+
+function toggleTheme() {
+  STATE.theme = STATE.theme === 'dark' ? 'light' : 'dark';
+  saveState();
+  applyTheme(STATE.theme);
+  // Rebuild charts to match new theme
+  const activeTab = document.querySelector('.nav-tab.active')?.dataset.tab;
+  if (activeTab === 'analytics')  buildAnalytics();
+  if (activeTab === 'weekly')     buildWeekly();
+}
+
+/* ============================================================
+   START DATE
+   ============================================================ */
+function startToday() {
+  const d = new Date();
+  STATE.startDate = d.toISOString().split('T')[0];
+  saveState();
+  document.getElementById('date-input').value = STATE.startDate;
+  document.getElementById('reset-btn').style.display = '';
+  refreshAll();
+}
+
+function onDateChange(val) {
+  STATE.startDate = val || null;
+  saveState();
+  if (val) document.getElementById('reset-btn').style.display = '';
+  refreshAll();
+}
+
+function resetData() {
+  if (!confirm('Reset ALL completion data and start date? This cannot be undone.')) return;
+  STATE = { startDate: null, completions: {}, theme: STATE.theme };
+  saveState();
+  document.getElementById('date-input').value = '';
+  document.getElementById('reset-btn').style.display = 'none';
+  selWeek = null; selDay = 0;
+  refreshAll();
+}
+
+/* ============================================================
+   TAB NAVIGATION
+   ============================================================ */
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+  if (tab === 'analytics') buildAnalytics();
+  if (tab === 'weekly')    buildWeekly();
+  if (tab === 'insights')  buildInsights();
+}
+
+/* ============================================================
+   GLOBAL REFRESH
+   ============================================================ */
+function refreshAll() {
+  updateHeader();
+  buildLegend();
+  buildWeekGrid();
+  if (selWeek !== null) buildDayDetail();
+  // If another tab is open, refresh it too
+  const activeTab = document.querySelector('.nav-tab.active')?.dataset.tab;
+  if (activeTab === 'analytics') buildAnalytics();
+  if (activeTab === 'weekly')    buildWeekly();
+  if (activeTab === 'insights')  buildInsights();
+}
+
+/* ============================================================
+   HEADER + PROGRESS
+   ============================================================ */
+function updateHeader() {
+  const { rate } = overallStats();
+  const { cur } = streakData();
+  document.getElementById('prog-fill').style.width = pct(rate);
+  document.getElementById('prog-pct').textContent = pct(rate);
+  document.getElementById('streak-cur').textContent = cur;
+
+  const td = todayDayIndex();
+  if (td >= 0) {
+    const { wi, di } = getDayCoords(td);
+    const day = WEEKS[wi]?.days[di];
+    document.getElementById('h-pill').textContent = day ? `${day.dn} of 56` : 'Day ' + (td+1) + ' of 56';
+  } else {
+    document.getElementById('h-pill').textContent = selWeek !== null
+      ? `W${selWeek+1} · ${WEEKS[selWeek].days[selDay].dn}`
+      : 'Select a week to begin';
+  }
+}
+
+/* ============================================================
+   LEGEND
+   ============================================================ */
+function buildLegend() {
+  document.getElementById('legend-strip').innerHTML = Object.entries(CAT).map(([k, v]) =>
+    `<span class="leg-tag" style="background:${v.c}18;color:${v.c};border:.5px solid ${v.c}40">${v.l}</span>`
+  ).join('');
+}
+
+/* ============================================================
+   WEEK GRID
+   ============================================================ */
+function buildWeekGrid() {
+  const html = WEEKS.map((w, wi) => {
+    const { rate } = weeklyStats()[wi];
+    const active = selWeek === wi ? ' active' : '';
+    return `<div class="wcard${active}" onclick="selectWeek(${wi})">
+      <div class="wcard-top">
+        <span class="wnum">WEEK ${w.n} OF 8</span>
+        <span class="wpct">${pct(rate)}</span>
+      </div>
+      <div class="wtheme">${w.theme}</div>
+      <div class="wtl">${w.tl}</div>
+      <div class="wprog"><div class="wprog-fill" style="width:${pct(rate)}"></div></div>
+      <div class="wtags">${w.tags.map(t => `<span class="wtag">${t}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('week-grid').innerHTML = html;
+}
+
+/* ============================================================
+   SELECT WEEK / DAY
+   ============================================================ */
+function selectWeek(wi) {
+  selWeek = wi;
+  selDay = 0;
+  // Auto-jump to today's day within this week
+  const td = todayDayIndex();
+  if (td >= 0) {
+    const { wi: tw, di: td2 } = getDayCoords(td);
+    if (tw === wi) selDay = td2;
+  }
+  buildWeekGrid();
+  buildDayDetail();
+  updateHeader();
+}
+
+function selectDay(di) {
+  selDay = di;
+  buildDayDetail();
+}
+
+/* ============================================================
+   DAY DETAIL
+   ============================================================ */
+function buildDayDetail() {
+  if (selWeek === null) {
+    document.getElementById('day-detail').innerHTML = '';
+    return;
+  }
+  const w   = WEEKS[selWeek];
+  const day = w.days[selDay];
+  const wi  = selWeek;
+  const di  = selDay;
+  const todayIdx = todayDayIndex();
+  const thisDayIdx = getDayIndex(wi, di);
+
+  // Day completion
+  const tasks = day.tasks;
+  const doneCount = tasks.filter((_, ti) => isTaskDone(wi, di, ti)).length;
+  const rate = tasks.length > 0 ? doneCount / tasks.length : 0;
+  const circ = 2 * Math.PI * 17; // radius 17
+
+  // Carry-over tasks
+  const carried = STATE.startDate ? carriedOver(wi, di) : [];
+
+  // Day tabs
+  const tabsHtml = w.days.map((d, i) => {
+    const dr = dayRate(wi, i);
+    const isToday = (todayIdx === getDayIndex(wi, i));
+    let cls = 'dtab';
+    if (i === selDay) cls += ' active';
+    if (dr >= STREAK_THRESHOLD) cls += ' done';
+    if (isToday) cls += ' today-tab';
+    return `<button class="${cls}" onclick="selectDay(${i})">${d.dn}</button>`;
+  }).join('');
+
+  // Carried-over HTML
+  let carryHtml = '';
+  if (carried.length > 0) {
+    carryHtml = `
+      <div class="sec-label carry">⚠ CARRIED OVER (${carried.length} task${carried.length>1?'s':''})</div>
+      <div class="task-list">
+        ${carried.map(({ task, pwi, pdi, ti, fromDay }) => {
+          const done = isTaskDone(pwi, pdi, ti);
+          const catColor = CAT[task.c]?.c || '#888';
+          return `<div class="titem${done?' done':''} carryover" id="ct_${tid(pwi,pdi,ti)}">
+            <div class="tcheck${done?' on':''}" onclick="onToggleTask(${pwi},${pdi},${ti},true)"></div>
+            <div class="tbody">
+              <div class="tcat" style="background:${catColor}18;color:${catColor};border:.5px solid ${catColor}40">${CAT[task.c]?.l||task.c}</div>
+              <div class="ttxt">${task.t}</div>
+              <div class="carry-from">↑ from ${fromDay}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+  }
+
+  // Today's tasks
+  const tasksHtml = tasks.map((task, ti) => {
+    const done = isTaskDone(wi, di, ti);
+    const catColor = CAT[task.c]?.c || '#888';
+    return `<div class="titem${done?' done':''}" id="t_${tid(wi,di,ti)}">
+      <div class="tcheck${done?' on':''}" onclick="onToggleTask(${wi},${di},${ti},false)"></div>
+      <div class="tbody">
+        <div class="tcat" style="background:${catColor}18;color:${catColor};border:.5px solid ${catColor}40">${CAT[task.c]?.l||task.c}</div>
+        <div class="ttxt">${task.t}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const isToday = todayIdx === thisDayIdx;
+  const isFuture = todayIdx >= 0 && thisDayIdx > todayIdx;
+
+  document.getElementById('day-detail').innerHTML = `
+    <div class="ddetail">
+      <div class="ddetail-header">
+        <div>
+          <div class="dwlabel">WEEK ${w.n} · ${w.theme.toUpperCase()}${isToday?' · TODAY':''}</div>
+          <div class="dtitle">${day.dn} — ${DN[day.d]}</div>
+        </div>
+        <div class="ring-wrap">
+          <div class="ring-box">
+            <svg width="46" height="46" viewBox="0 0 46 46">
+              <circle class="ring-bg" cx="23" cy="23" r="17"/>
+              <circle class="ring-arc" cx="23" cy="23" r="17"
+                stroke-dasharray="${circ}"
+                stroke-dashoffset="${circ - circ * rate}"
+                stroke="${CAT[tasks[doneCount-1]?.c||tasks[0]?.c]?.c || 'var(--accent)'}"/>
+            </svg>
+            <div class="ring-num">${Math.round(rate*100)}%</div>
+          </div>
+          <div class="ring-meta">
+            <div class="ring-done">${doneCount}/${tasks.length}</div>
+            <div class="ring-total">tasks done</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dtabs">${tabsHtml}</div>
+
+      ${carried.length > 0 ? carryHtml : ''}
+
+      <div class="sec-label">${tasks.length} TASK${tasks.length!==1?'S':''} TODAY${isFuture?' · UPCOMING':''}</div>
+      <div class="task-list">${tasksHtml}</div>
+
+      <div class="gh-block">
+        <span class="gh-icon">⬡</span>
+        <div>
+          <div class="gh-lbl">GITHUB COMMIT TODAY</div>
+          <div class="gh-txt">${day.gh}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   TASK TOGGLE HANDLER
+   ============================================================ */
+function onToggleTask(wi, di, ti, isCarry) {
+  toggleTask(wi, di, ti);
+  saveState();
+  // Optimistic UI update for the specific item
+  const id = isCarry ? `ct_${tid(wi,di,ti)}` : `t_${tid(wi,di,ti)}`;
+  const el = document.getElementById(id);
+  if (el) {
+    const done = isTaskDone(wi, di, ti);
+    el.classList.toggle('done', done);
+    const chk = el.querySelector('.tcheck');
+    if (chk) chk.classList.toggle('on', done);
+  }
+  // Update week grid and header
+  buildWeekGrid();
+  updateHeader();
+  // Update the ring
+  buildDayDetail();
+}
+
+/* ============================================================
+   ANALYTICS VIEW
+   ============================================================ */
+function buildAnalytics() {
+  const { total, done, rate } = overallStats();
+  const { cur, longest, missed } = streakData();
+  const elapsed = elapsedDays();
+  const score = productivityScore();
+
+  // Stats cards
+  document.getElementById('a-stats').innerHTML = `
+    <div class="scard"><div class="slabel">OVERALL COMPLETION</div><div class="svalue" style="color:var(--accent)">${pct(rate)}</div><div class="ssub">${done} / ${total} tasks</div></div>
+    <div class="scard"><div class="slabel">PRODUCTIVITY SCORE</div><div class="svalue" style="color:${score>=70?'var(--success)':score>=40?'var(--warn)':'var(--danger)'}">${score}</div><div class="ssub">out of 100</div></div>
+    <div class="scard"><div class="slabel">CURRENT STREAK</div><div class="svalue" style="color:var(--warn)">${cur}</div><div class="ssub">${cur===1?'day':'days'} 🔥</div></div>
+    <div class="scard"><div class="slabel">LONGEST STREAK</div><div class="svalue">${longest}</div><div class="ssub">days (best run)</div></div>
+    <div class="scard"><div class="slabel">DAYS ELAPSED</div><div class="svalue">${elapsed}</div><div class="ssub">of 56 days</div></div>
+    <div class="scard"><div class="slabel">MISSED DAYS</div><div class="svalue" style="color:${missed>0?'var(--danger)':'var(--success)'}">${missed}</div><div class="ssub">days below 60%</div></div>`;
+
+  buildWeeklyChart();
+  buildTrendChart();
+  buildHeatmap();
+  buildCatBreakdown();
+}
+
+function buildWeeklyChart() {
+  destroyChart('c-weekly');
+  const { grid, tick } = getChartColors();
+  const ws = weeklyStats();
+  const ctx = document.getElementById('c-weekly').getContext('2d');
+  chartInstances['c-weekly'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ws.map(w => `W${w.n}`),
+      datasets: [{
+        label: 'Completion %',
+        data: ws.map(w => Math.round(w.rate * 100)),
+        backgroundColor: ws.map(w => w.rate >= 0.7 ? '#10B98130' : w.rate >= 0.4 ? '#6366F130' : '#EF444430'),
+        borderColor:     ws.map(w => w.rate >= 0.7 ? '#10B981'   : w.rate >= 0.4 ? '#6366F1'   : '#EF4444'),
+        borderWidth: 1.5,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min:0, max:100, grid:{color:grid}, ticks:{color:tick,font:{family:'JetBrains Mono',size:10}} },
+        x: { grid:{display:false}, ticks:{color:tick,font:{family:'JetBrains Mono',size:10}} }
+      }
+    }
+  });
+}
+
+function buildTrendChart() {
+  destroyChart('c-trend');
+  const { grid, tick } = getChartColors();
+  const elapsed = elapsedDays();
+  if (elapsed < 1) {
+    document.getElementById('c-trend').parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-3);font-size:12px;font-family:var(--font-mono)">Start tracking to see trend</div>';
+    return;
+  }
+  const labels = [], data = [], running = [];
+  let sum = 0;
+  for (let d = 0; d < elapsed; d++) {
+    const { wi, di } = getDayCoords(d);
+    const r = dayRate(wi, di);
+    sum += r;
+    labels.push(WEEKS[wi].days[di].dn);
+    data.push(Math.round(r * 100));
+    running.push(Math.round((sum / (d + 1)) * 100));
+  }
+  const ctx = document.getElementById('c-trend').getContext('2d');
+  chartInstances['c-trend'] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Daily', data, borderColor: '#6366F1', backgroundColor: '#6366F120', borderWidth: 1.5, pointRadius: 2, fill: true, tension: 0.3 },
+        { label: '7-day avg', data: running, borderColor: '#F59E0B', borderWidth: 1.5, pointRadius: 0, borderDash: [4,3], fill: false, tension: 0.4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tick, font: { family: 'JetBrains Mono', size: 9 } } } },
+      scales: {
+        y: { min:0, max:100, grid:{color:grid}, ticks:{color:tick,font:{family:'JetBrains Mono',size:10}} },
+        x: { grid:{display:false}, ticks:{color:tick,maxTicksLimit:8,font:{family:'JetBrains Mono',size:9}} }
+      }
+    }
+  });
+}
+
+function buildHeatmap() {
+  const dark = document.documentElement.dataset.theme !== 'light';
+  const elapsed = elapsedDays();
+  const todayIdx = todayDayIndex();
+  // Scale legend
+  document.getElementById('hm-scale').innerHTML =
+    ['#1A1A2E','#2D4A1E','#3B6B1F','#5A9E2E','#4DB452'].map(c =>
+      `<div class="hm-sq" style="background:${dark?c:c.replace('#1A1A2E','#EAEAF8')}"></div>`
+    ).join('');
+
+  // Grid: row = week, col = day
+  let html = `<div></div>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => `<div class="hm-dlbl">${d}</div>`).join('')}`;
+  for (let wi = 0; wi < 8; wi++) {
+    html += `<div class="hm-wlbl">W${wi+1}</div>`;
+    for (let di = 0; di < 7; di++) {
+      const idx = getDayIndex(wi, di);
+      const r = dayRate(wi, di);
+      const bg = heatColor(r, dark);
+      const isToday = idx === todayIdx;
+      const isPast  = elapsed > 0 && idx < elapsed;
+      const day = WEEKS[wi]?.days[di];
+      const label = day ? `${day.dn}: ${pct(r)} complete` : '';
+      html += `<div class="hm-cell" style="background:${bg};${isToday?'outline:1.5px solid var(--accent);':''}" title="${label}" onclick="jumpToDay(${wi},${di})"></div>`;
+    }
+  }
+  document.getElementById('hm-grid').innerHTML = html;
+}
+
+function buildCatBreakdown() {
+  const cs = catStats();
+  const html = Object.entries(CAT).map(([k, v]) => {
+    const s = cs[k] || { total: 0, done: 0 };
+    const r = s.total > 0 ? s.done / s.total : 0;
+    return `<div class="cat-row">
+      <span class="cat-row-lbl">${v.l}</span>
+      <div class="cat-row-bar"><div class="cat-row-fill" style="width:${pct(r)};background:${v.c}"></div></div>
+      <span class="cat-row-pct">${pct(r)}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('cat-rows').innerHTML = html;
+}
+
+function jumpToDay(wi, di) {
+  selWeek = wi;
+  selDay = di;
+  switchTab('calendar');
+  buildWeekGrid();
+  buildDayDetail();
+  updateHeader();
+  setTimeout(() => document.getElementById('day-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+/* ============================================================
+   WEEKLY REVIEW VIEW
+   ============================================================ */
+function buildWeekly() {
+  // Week selector buttons
+  document.getElementById('wk-selector').innerHTML = WEEKS.map((w, i) =>
+    `<button class="wsel-btn${i===selReviewWeek?' active':''}" onclick="setReviewWeek(${i})">W${w.n}</button>`
+  ).join('');
+  renderWeekReview();
+}
+
+function setReviewWeek(i) {
+  selReviewWeek = i;
+  buildWeekly();
+}
+
+function renderWeekReview() {
+  const wi = selReviewWeek;
+  const w  = WEEKS[wi];
+  let best = { rate: -1, dn: '' }, worst = { rate: 2, dn: '' };
+  let totalDone = 0, totalTasks = 0, daysActive = 0, daysTotal = 7;
+
+  w.days.forEach((d, di) => {
+    const r = dayRate(wi, di);
+    const done = d.tasks.filter((_, ti) => isTaskDone(wi, di, ti)).length;
+    totalDone  += done;
+    totalTasks += d.tasks.length;
+    if (r >= STREAK_THRESHOLD) daysActive++;
+    if (r > best.rate)  best  = { rate: r, dn: d.dn };
+    if (r < worst.rate) worst = { rate: r, dn: d.dn };
+  });
+
+  const wrate = totalTasks > 0 ? totalDone / totalTasks : 0;
+
+  document.getElementById('wr-stats').innerHTML = `
+    <div class="scard"><div class="slabel">WEEK COMPLETION</div><div class="svalue" style="color:var(--accent)">${pct(wrate)}</div><div class="ssub">${totalDone}/${totalTasks} tasks</div></div>
+    <div class="scard"><div class="slabel">BEST DAY</div><div class="svalue" style="font-size:16px">${best.dn||'—'}</div><div class="ssub">${best.rate>=0?pct(best.rate):'—'}</div></div>
+    <div class="scard"><div class="slabel">WORST DAY</div><div class="svalue" style="font-size:16px">${worst.dn||'—'}</div><div class="ssub">${worst.rate<=1?pct(worst.rate):'—'}</div></div>
+    <div class="scard"><div class="slabel">ACTIVE DAYS</div><div class="svalue">${daysActive}</div><div class="ssub">of 7 (≥60%)</div></div>`;
+
+  buildWeekDailyChart(wi);
+  buildWeekDaysList(wi);
+}
+
+function buildWeekDailyChart(wi) {
+  destroyChart('c-wd');
+  const { grid, tick } = getChartColors();
+  const w = WEEKS[wi];
+  const ctx = document.getElementById('c-wd').getContext('2d');
+  chartInstances['c-wd'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: w.days.map(d => d.dn),
+      datasets: [{
+        data: w.days.map((d, di) => Math.round(dayRate(wi, di) * 100)),
+        backgroundColor: w.days.map((d, di) => dayRate(wi, di) >= STREAK_THRESHOLD ? '#6366F130' : '#EF444420'),
+        borderColor:     w.days.map((d, di) => dayRate(wi, di) >= STREAK_THRESHOLD ? '#6366F1'   : '#EF4444'),
+        borderWidth: 1.5, borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min:0, max:100, grid:{color:grid}, ticks:{color:tick,font:{family:'JetBrains Mono',size:10}} },
+        x: { grid:{display:false}, ticks:{color:tick,font:{family:'JetBrains Mono',size:10}} }
+      }
+    }
+  });
+}
+
+function buildWeekDaysList(wi) {
+  const todayIdx = todayDayIndex();
+  const html = WEEKS[wi].days.map((d, di) => {
+    const r = dayRate(wi, di);
+    const done = d.tasks.filter((_, ti) => isTaskDone(wi, di, ti)).length;
+    const isToday = (getDayIndex(wi, di) === todayIdx);
+    const icon = r >= 0.8 ? '🟢' : r >= 0.6 ? '🟡' : r > 0 ? '🔴' : '⬜';
+    const barColor = r >= STREAK_THRESHOLD ? 'var(--accent)' : 'var(--danger)';
+    return `<div class="wdr">
+      <span class="wdr-name">${d.dn}${isToday?' ●':''}</span>
+      <div class="wdr-bar"><div class="wdr-fill" style="width:${pct(r)};background:${barColor}"></div></div>
+      <span class="wdr-pct">${pct(r)}</span>
+      <span class="wdr-ico">${icon}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('wr-days').innerHTML = html;
+}
+
+/* ============================================================
+   INSIGHTS VIEW
+   ============================================================ */
+function buildInsights() {
+  buildPredictions();
+  buildInsightCards();
+  buildBacklog();
+}
+
+function buildPredictions() {
+  const preds = predictions();
+  document.getElementById('pred-list').innerHTML = `
+    <div class="ctitle" style="font-family:var(--font-mono);font-size:9px;color:var(--text-3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:.75rem">🔮 PREDICTIVE INTELLIGENCE</div>
+    <div class="pred-list">
+      ${preds.map(p => `<div class="pred-item ${p.type}">
+        <span class="pred-icon">${p.icon}</span>
+        <div class="pred-body"><div class="pred-title">${p.title}</div><div class="pred-sub">${p.sub}</div></div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function buildInsightCards() {
+  const score = productivityScore();
+  const bl = burnoutLevel();
+  const { rate } = overallStats();
+  const { cur, longest, missed } = streakData();
+  const elapsed = elapsedDays();
+
+  // Consistency score
+  let aboveT = 0;
+  for (let d = 0; d < elapsed; d++) {
+    const { wi, di } = getDayCoords(d);
+    if (dayRate(wi, di) >= STREAK_THRESHOLD) aboveT++;
+  }
+  const consistency = elapsed > 0 ? Math.round((aboveT / elapsed) * 100) : 0;
+  const scoreColor = score >= 70 ? 'var(--success)' : score >= 40 ? 'var(--warn)' : 'var(--danger)';
+
+  document.getElementById('ins-grid').innerHTML = `
+    <div class="ins-crd">
+      <div class="ins-lbl">PRODUCTIVITY SCORE</div>
+      <div class="score-ring-wrap">
+        <div class="score-ring-box">
+          <svg width="90" height="90" viewBox="0 0 90 90">
+            <circle class="score-ring-bg" cx="45" cy="45" r="35" transform="rotate(-90 45 45)"/>
+            <circle class="score-ring-arc" cx="45" cy="45" r="35" transform="rotate(-90 45 45)"
+              stroke-dasharray="${2*Math.PI*35}" stroke-dashoffset="${2*Math.PI*35*(1-score/100)}"
+              stroke="${scoreColor}"/>
+          </svg>
+          <div class="score-ring-num">
+            <span class="score-num" style="color:${scoreColor}">${score}</span>
+            <span class="score-unit">/100</span>
+          </div>
+        </div>
+      </div>
+      <div class="ins-sub" style="text-align:center;margin-top:4px">Completion 50% · Consistency 30% · Streak 20%</div>
+    </div>
+    <div class="ins-crd">
+      <div class="ins-lbl">BURNOUT INDICATOR</div>
+      <div class="ins-val" style="color:${bl.color}">${bl.label}</div>
+      <div class="burnout-bar-wrap">
+        <div class="burnout-seg"><span style="width:70px">Last 7 days</span><div class="burnout-seg-bar"><div class="burnout-seg-fill" style="width:${pct(bl.pct||0)};background:${bl.color}"></div></div><span style="font-family:var(--font-mono);font-size:9px;width:32px;text-align:right">${pct(bl.pct||0)}</span></div>
+      </div>
+      <div class="ins-sub" style="margin-top:8px">${bl.level>=2?'⚠️ Consider a lighter day to recover.':bl.level===1?'Manageable load — keep monitoring.':'✅ Healthy pace — you\'re on track.'}</div>
+    </div>
+    <div class="ins-crd">
+      <div class="ins-lbl">CONSISTENCY SCORE</div>
+      <div class="ins-val" style="color:var(--info)">${consistency}%</div>
+      <div class="ins-sub">${aboveT} of ${elapsed} days above 60% completion</div>
+    </div>
+    <div class="ins-crd">
+      <div class="ins-lbl">STREAK SUMMARY</div>
+      <div class="ins-val" style="color:var(--warn)">${cur} 🔥</div>
+      <div class="ins-sub">Longest: ${longest} days · Missed: ${missed} days</div>
+    </div>`;
+}
+
+function buildBacklog() {
+  const count = totalBacklog();
+  const elapsed = elapsedDays();
+  if (elapsed === 0) {
+    document.getElementById('backlog-section').innerHTML = '';
+    return;
+  }
+  const remaining = 56 - elapsed;
+  document.getElementById('backlog-section').innerHTML = `
+    <div class="backlog-crd">
+      <div class="backlog-title">⏳ TOTAL BACKLOG — INCOMPLETE TASKS FROM ELAPSED DAYS</div>
+      <div class="backlog-num">${count}</div>
+      <div class="backlog-sub">${count === 0
+        ? '✅ No backlog! You\'re fully caught up.'
+        : `Tasks carried forward · ${remaining} days remaining to complete them.`}</div>
+    </div>`;
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init() {
+  // Apply saved theme
+  applyTheme(STATE.theme || 'dark');
+
+  // Restore start date input
+  if (STATE.startDate) {
+    document.getElementById('date-input').value = STATE.startDate;
+    document.getElementById('reset-btn').style.display = '';
+  }
+
+  // Auto-select today's week if started
+  const td = todayDayIndex();
+  if (td >= 0) {
+    const { wi, di } = getDayCoords(td);
+    selWeek = wi;
+    selDay  = di;
+  }
+
+  updateHeader();
+  buildLegend();
+  buildWeekGrid();
+  if (selWeek !== null) buildDayDetail();
+}
+
+init();
+</script>
+</body>
+</html>
